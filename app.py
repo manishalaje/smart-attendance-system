@@ -26,7 +26,7 @@ if DATABASE_URL:
 # APP CONFIG
 # ===============================
 app = Flask(__name__, static_folder="static", template_folder="templates")
-app.secret_key = os.getenv("SECRET_KEY", "secret123")
+app.secret_key = os.getenv("SECRET_KEY") or os.urandom(32)
 
 # ===============================
 # AI MODE
@@ -351,6 +351,55 @@ def student():
 # ===============================
 # LIVE DATA
 # ===============================
+
+# ===============================
+# STUDENT ATTENDANCE SUMMARY
+# ===============================
+@app.route("/student_dashboard")
+def student_dashboard():
+    if "user" not in session or session.get("role") != "student":
+        return jsonify({"message": "Student login required"}), 401
+
+    student_name = session["user"]
+    conn = get_conn()
+    c = conn.cursor()
+    qm = qmark()
+
+    c.execute("SELECT subject, COUNT(DISTINCT date) FROM attendance GROUP BY subject")
+    totals = c.fetchall()
+
+    subjects = []
+    total_classes = 0
+    total_attended = 0
+
+    for subject, classes in totals:
+        c.execute(
+            f"SELECT COUNT(DISTINCT date) FROM attendance WHERE name={qm} AND subject={qm}",
+            (student_name, subject)
+        )
+        attended = c.fetchone()[0]
+        classes = int(classes or 0)
+        attended = int(attended or 0)
+        percentage = round((attended / classes) * 100, 2) if classes else 0
+
+        subjects.append({
+            "subject": subject,
+            "present": attended,
+            "total": classes,
+            "percentage": percentage
+        })
+        total_classes += classes
+        total_attended += attended
+
+    conn.close()
+    overall = round((total_attended / total_classes) * 100, 2) if total_classes else 0
+
+    return jsonify({
+        "student": student_name,
+        "percentage": overall,
+        "subjects": subjects
+    })
+
 @app.route("/live_data")
 def live_data():
     conn = get_conn()
@@ -387,6 +436,9 @@ def register_image():
 
     if not USE_AI:
         return jsonify({"message": "Registered (Demo Mode)"})
+
+    if not FACE_AVAILABLE:
+        return jsonify({"message": "Face recognition is unavailable. Install requirements-ai.txt or use demo mode."}), 503
 
     img = decode_image(data["image"])
     res = get_encoding(img)
@@ -453,6 +505,9 @@ def recognize_image():
         })
 
     # REAL AI MODE
+    if not FACE_AVAILABLE:
+        return jsonify({"success": False, "message": "Face recognition is unavailable. Install requirements-ai.txt or use demo mode.", "box": None}), 503
+
     img = decode_image(request.json["image"])
     res = get_encoding(img)
 
