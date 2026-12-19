@@ -101,7 +101,15 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-The facial recognition feature also requires the `face_recognition` package and its system dependencies. Install and configure it separately if it is not already available in your environment.
+For the optional real face-recognition mode, install the additional dependency set:
+
+```bash
+pip install -r requirements-ai.txt
+```
+
+The `face-recognition` package may require a compatible `dlib` build and native build tools on some Windows systems. For a dependency-light workflow demo, set `USE_AI=False` before starting the app. The app will then use its demo identity instead of camera-based matching.
+
+Student usernames should match the registered face name so the student dashboard can show that student’s attendance. Face encodings are generated at runtime and stored locally in the database; do not commit real biometric data.
 
 ### 4. Run the Application
 
