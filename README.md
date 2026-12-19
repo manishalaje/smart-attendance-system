@@ -161,3 +161,10 @@ GitHub: [@manishalaje](https://github.com/manishalaje)
 ---
 
 *Smart Attendance System – Automating attendance management through facial recognition technology.*
+
+
+## Privacy and deployment notes
+
+This is a learning/prototype project, not a production-ready attendance service. Face embeddings, face images, user records and attendance databases are sensitive data: generate test records locally and keep them out of Git. The repository ignores the runtime `encodings/` directory and local database files. Do not use real student data without appropriate notice, consent, access controls and a retention policy.
+
+Before any real deployment, replace demo credentials and development secret fallbacks with securely managed environment variables, enforce strong authentication and HTTPS, and review the remote synchronization endpoint and database access controls.
